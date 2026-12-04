@@ -1,0 +1,48 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Datasets and large artifacts (keep data/README.md tracked)
+**/data/*
+!**/data/README.md
+*.csv
+*.zip
+*.tar.gz
+*.parquet
+*.jpg
+*.jpeg
+*.png
+!**/figures/*.png
+
+# Model weights and serialized binaries (> 50 MB / checkpoints)
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+*.safetensors
+*.bin
+checkpoints/
+
+# Jupyter & Python caches
+.ipynb_checkpoints/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# LaTeX build intermediates
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS files
+.DS_Store
+Thumbs.db
