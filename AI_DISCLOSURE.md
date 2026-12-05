@@ -37,4 +37,9 @@ I used **Antigravity (AI coding agent)** for writing pre-split deduplication, `C
 ### Task C1 — English-to-Urdu Neural Machine Translation (Colab-Ready)
 I used **Antigravity (AI coding agent)** for structuring the OPUS-100 cleaning/decontamination filters, SentencePiece BPE training script, BiGRU Bahdanau attention PyTorch architecture, Greedy vs. Beam ($k=4$) decoding, MarianMT comparison, and Matplotlib visualizations in `C1_EN_UR_Translation/C1_notebook.ipynb`, as well as drafting the LaTeX report template in `C1_EN_UR_Translation/report/source/70177890_C1_Report.tex`. Because the local machine lacks an NVIDIA GPU (4 GB RAM / 2 CPU cores), live training and evaluation are deferred to Google Colab (T4 GPU); every placeholder metric remains clearly marked `[PENDING COLAB RUN]` without fabrication until I execute the notebook and verify all real outputs.
 
-*(Remaining tasks updated below as completed.)*
+### Task C2 — Abstractive News Summarisation on BBC XSum (Colab-Ready)
+I used **Antigravity (AI coding agent)** for structuring the `EdinburghNLP/xsum` sampling script, Lead-1 baseline, shared SentencePiece BPE + BiGRU attention Seq2Seq trainer, `t5-small` `Seq2SeqTrainer`, ROUGE computation, 20-summary hallucination audit helper in `C2_News_Summarisation/C2_notebook.ipynb`, and the LaTeX report template in `C2_News_Summarisation/report/source/70177890_C2_Report.tex`. Because the local machine lacks an NVIDIA GPU, live training, ROUGE scoring, and manual 20-summary hallucination verification are deferred to Google Colab (T4 GPU); placeholder values remain marked `[PENDING COLAB RUN]` until executed.
+
+---
+
+**Verification & Responsibility Statement:** All locally runnable tasks (**A1, A2, A3, B1, B2, B3**) were executed top-to-bottom and verified directly against generated figures, CSV metrics, and compiled 2-page IEEE PDF reports. All GPU-intensive Pool C tasks (**C1, C2, C3**) are honestly marked Colab-ready without fabricated numbers. I review, understand, and take full academic responsibility for every line of code and prose submitted under Roll No. **70177890**.

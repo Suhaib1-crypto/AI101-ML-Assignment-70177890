@@ -1,0 +1,123 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=1.55cm,bottom=1.6cm,left=1.4cm,right=1.4cm,columnsep=0.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\graphicspath{{../../figures/}{figures/}{./}}
+
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+    {\Large\textbf{Task C2: Abstractive News Summarisation on BBC XSum}}\par\vspace{4pt}
+    {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{[YOUR\_SECTION]}}\par\vspace{2pt}
+    {\footnotesize Repository: \texttt{https://github.com/[YOUR\_GITHUB\_USERNAME]/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{4pt}
+}]
+
+% NOTE: Local laptop has 4 GB RAM / 2 CPU cores / no NVIDIA GPU.
+% Run C2_notebook.ipynb on Google Colab (T4 GPU) first, then replace all [PENDING COLAB RUN] values
+% with the real observed outputs and compile with pdflatex / tectonic.
+
+\section{Introduction}
+Extreme summarisation condenses full news articles into a single highly abstractive headline sentence. Using a $20,000 / 1,000 / 1,000$ subset of BBC XSum, we compare an extractive \textbf{Lead-1} baseline, a from-scratch Bidirectional GRU encoder--decoder with Bahdanau attention, and a $3$-epoch fine-tuned \texttt{t5-small} Transformer evaluated by ROUGE-1/2/L and manual factual hallucination auditing. \textcolor{red}{[PENDING COLAB RUN: insert primary ROUGE-L and hallucination-rate finding from executed notebook.]}
+
+\section{Problem Statement}
+Given a news article $D$, generate a concise summary $\hat{S}$ optimizing ROUGE-1/2/L F1 against the ground-truth one-sentence summary $S$ while minimizing phrase repetition and factual hallucinations (unsupported named entities, numbers, or claims).
+
+\section{Dataset Used}
+We use \textbf{XSum} (\texttt{EdinburghNLP/xsum}, $204\text{k}/11\text{k}/11\text{k}$ BBC articles) [1], deterministically sampling $20,000$ train, $1,000$ validation, and $1,000$ test pairs from their official splits (\texttt{seed=42}).
+
+\section{Dataset Statistics}
+\begin{table}[h!]
+\centering
+\caption{BBC XSum subset statistics (populate exact values after Colab run).}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Train / Val / Test Subset & 20,000 / 1,000 / 1,000 \\
+Article Words (mean / med / 95th) & \textcolor{red}{[PENDING COLAB RUN]} \\
+Summary Words (mean / med / 95th) & \textcolor{red}{[PENDING COLAB RUN]} \\
+Mean Compression Ratio & \textcolor{red}{[PENDING COLAB RUN]} \\
+Reference Novel Bigrams (\%) & \textcolor{red}{[PENDING COLAB RUN]} \\
+Articles Truncated ($>400$ words, \%) & \textcolor{red}{[PENDING COLAB RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We evaluate three systems: (1) \textbf{Lead-1}, extracting the first sentence of each test article; (2) \textbf{Model~1}, a shared $10\text{k}$-BPE BiGRU encoder--decoder with Bahdanau attention capped at $400$ source and $40$ summary tokens; and (3) \textbf{Model~2}, fine-tuned \texttt{t5-small} [2] decoded with beam search ($k=4$) and \texttt{no\_repeat\_ngram\_size=3}.
+
+\subsection{Data Split Approach}
+Subsets are drawn independently inside official train/val/test boundaries (\texttt{seed=42}). The $10,000$-token SentencePiece BPE vocabulary for Model~1 is fitted strictly on the $20,000$ training split.
+
+\subsection{Parameter Settings}
+\begin{table}[h!]
+\centering
+\caption{Model settings and training hardware.}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Settings} & \textbf{Hardware \& Time} \\
+\midrule
+BiGRU + Attn. & 10k BPE, cap $400\to 40$, AdamW 1e-3, early stop & \textcolor{red}{[PENDING T4 RUN]} \\
+\texttt{t5-small} & 3 epochs, lr=3e-4, bs=16, beam=4, no\_rep=3 & \textcolor{red}{[PENDING T4 RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[h!]
+\centering
+\caption{Test ROUGE F1 and average summary length ($n=1,000$ articles).}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Model} & \textbf{ROUGE-1} & \textbf{ROUGE-2} & \textbf{ROUGE-L} & \textbf{Avg Words} \\
+\midrule
+Lead-1 Baseline & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Model 1 (BiGRU+Attn) & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Model 2 (\texttt{t5-small}) & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\begin{itemize}
+    \item \textbf{Lead-1 vs.\ Abstractiveness:} \textcolor{red}{[PENDING COLAB RUN: relate low Lead-1 ROUGE to high novel-bigram rate compared with CNN/DailyMail.]}
+    \item \textbf{20-Sample Hallucination Audit:} \textcolor{red}{[PENDING COLAB RUN: manually verify all 20 printed summaries against source articles, state exact hallucination count $h/20$, and cite 2--3 examples.]}
+    \item \textbf{Truncation \& Repetition:} \textcolor{red}{[PENDING COLAB RUN: attach \texttt{c2\_loss\_curves.png}, compare repetition rates between Model 1 and \texttt{no\_repeat\_ngram\_size=3} Model 2, and evaluate 400-token truncation.]}
+\end{itemize}
+
+\section{Conclusion}
+\textcolor{red}{[PENDING COLAB RUN: populate verified metrics and hallucination audit counts after running \texttt{C2\_notebook.ipynb} on T4 GPU, then compile PDF.]}
+
+\section*{AI Use Disclosure}
+I used \textbf{Antigravity (AI coding agent)} for writing the XSum subset sampling pipeline, Lead-1 baseline, BiGRU attention model, \texttt{t5-small} fine-tuning trainer, hallucination inspection helper, and this LaTeX report template. Because local hardware lacks a GPU, live Colab execution, metric reporting, manual $20$-summary factual verification, and PDF compilation remain to be completed on T4 GPU. I take full responsibility for verifying every claim.
+
+\begin{thebibliography}{9}\scriptsize
+\bibitem{xsum} S.\ Narayan, S.\ B.\ Cohen, and M.\ Lapata, ``Don't Give Me the Details, Just the Summary! Topic-Aware Convolutional Neural Networks for Extreme Summarization,'' \emph{EMNLP}, 2018. Dataset: \texttt{EdinburghNLP/xsum}.
+\bibitem{t5} C.\ Raffel et al., ``Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer,'' \emph{JMLR}, 2020. Model: \texttt{t5-small}.
+\end{thebibliography}
+
+\end{document}
