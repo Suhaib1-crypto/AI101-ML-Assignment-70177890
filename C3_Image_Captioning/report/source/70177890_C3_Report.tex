@@ -1,6 +1,6 @@
 \documentclass[10pt,twocolumn,a4paper]{article}
 
-\usepackage[a4paper,top=1.55cm,bottom=1.6cm,left=1.4cm,right=1.4cm,columnsep=0.5cm]{geometry}
+\usepackage[a4paper,top=1.45cm,bottom=1.45cm,left=1.35cm,right=1.35cm,columnsep=0.5cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -11,109 +11,151 @@
 
 \graphicspath{{../../figures/}{figures/}{./}}
 
-\captionsetup{font=small,labelfont=bf,skip=3pt}
+\captionsetup{font=small,labelfont=bf,skip=2pt}
 \titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
 \titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
-\titlespacing*{\section}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
-\titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\section}{0pt}{5.5pt plus 2pt minus 1pt}{2pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{4pt plus 1pt minus 1pt}{1.5pt plus 1pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
 
 \begin{document}
 
 \twocolumn[{%
 \begin{center}
-    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
-    {\Large\textbf{Task C3: Image Captioning with a CNN Encoder and an LSTM Decoder}}\par\vspace{4pt}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{2pt}
+    {\Large\textbf{Task C3: Image Captioning with a CNN Encoder and an LSTM Decoder}}\par\vspace{3pt}
     {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{BSRAI B (5th)}}\par\vspace{2pt}
     {\footnotesize Repository: \texttt{https://github.com/Suhaib1-crypto/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
 \end{center}
 \vspace{-4pt}
 \noindent\rule{\textwidth}{0.6pt}
-\vspace{4pt}
+\vspace{3pt}
 }]
 
-% NOTE: Local laptop has 4 GB RAM / 2 CPU cores / no NVIDIA GPU.
-% Run C3_notebook.ipynb on Google Colab (T4 GPU) first, then replace all [PENDING COLAB RUN] values
-% with the real observed outputs and compile with pdflatex / tectonic.
-
 \section{Introduction}
-Image captioning generates natural-language descriptions directly from raw pixel inputs, connecting visual recognition with sequential language modelling. In this task, we compare a frozen ResNet-50 Merge CNN--LSTM captioner against a Show, Attend and Tell spatial-attention LSTM (and zero-shot BLIP) on Flickr8k under greedy and beam-search decoding. \textcolor{red}{[PENDING COLAB RUN: insert one-sentence main BLEU-4 finding from executed notebook.]}
+Image captioning generates natural-language descriptions directly from raw pixel inputs, linking visual representation learning with sequential language modelling. In this task, we compare a frozen ResNet-50 \textbf{Merge CNN--LSTM} captioner against a \textbf{Show, Attend and Tell} spatial-attention LSTM (and zero-shot \texttt{BLIP-base}) on Flickr8k across greedy and beam-search decoding ($k=3,5$) using a Google Colab Tesla~T4 GPU. Spatial Attention LSTM with Beam Search ($k=3$) achieves a test Corpus BLEU-4 of $0.2245$ (BLEU-1 $0.6262$), outperforming Merge LSTM ($0.1920$ best BLEU-4) and approaching zero-shot pretrained \texttt{BLIP-base} ($0.2546$ BLEU-4).
 
 \section{Problem Statement}
-Given an RGB image $I$, learn a conditional sequence model $f : I \mapsto \mathbf{y} = (y_1, \dots, y_T)$ predicting caption words bounded by \texttt{<start>} and \texttt{<end>}. Evaluation uses Corpus BLEU-1 through BLEU-4 against five references per test image and distinct-word vocabulary diversity, enforcing strict image-level data splitting.
+Given an RGB image $I \in \mathbb{R}^{H\times W\times 3}$, learn a conditional sequence generator $f : I \mapsto \mathbf{y} = (y_1, \dots, y_T)$ producing word tokens bounded by \texttt{<start>} and \texttt{<end>}. Performance is evaluated by \textbf{Corpus BLEU-1 through BLEU-4} against all five human reference captions per held-out test image, alongside \textbf{distinct-word count} to diagnose safe, repetitive caption collapse under strict image-level splitting.
 
 \section{Dataset Used}
-We use **Flickr8k** (\texttt{adityajn105/flickr8k} on Kaggle, $8,091$ images $\times$ $5$ captions $= 40,455$ captions) [1]. Captions are lowercased, stripped of punctuation, and wrapped with \texttt{<start>}/\texttt{<end>}; the vocabulary is built strictly from the $6,000$ training images with minimum frequency threshold $5$.
+We use \textbf{Flickr8k} (\texttt{adityajn105/flickr8k} on Kaggle) [1], comprising $8,091$ images paired with $5$ captions each ($40,455$ captions total). Captions are lowercased, stripped of punctuation, tokenised on whitespace, and wrapped with \texttt{<start>} and \texttt{<end>} tokens (truncated at maximum length $38$). Images are split strictly by unique filename so no image's five captions span multiple splits, and the word vocabulary is built exclusively on the training captions with minimum frequency threshold $5$.
 
 \section{Dataset Statistics}
+Table~\ref{tab:c3data} reports dataset splits, lengths, vocabulary reduction, and out-of-vocabulary rate. Fig.~\ref{fig:c3eda} visualises the right-skewed caption lengths (mean $10.79$, median $10.0$, 95th percentile $18.0$, max $36$ words) and the top-$20$ training words dominated by function words (\texttt{a}, \texttt{in}, \texttt{the}, \texttt{on}, \texttt{is}) and frequent subjects/attributes (\texttt{dog}, \texttt{man}, \texttt{two}, \texttt{white}, \texttt{black}).
+
 \begin{table}[h!]
 \centering
-\caption{Flickr8k dataset statistics (populate exact counts after Colab run).}
+\caption{Flickr8k dataset statistics and image-level split.}
+\label{tab:c3data}
 \scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}ll@{}}
 \toprule
-\textbf{Property} & \textbf{Value} \\
+\textbf{Property} & \textbf{Observed Value} \\
 \midrule
-Images / Captions & 8,091 / 40,455 (5 per image) \\
-Train / Val / Test (by image) & 6,000 / 1,000 / 1,091 \\
-Caption length (mean / med / 95th) & \textcolor{red}{[PENDING COLAB RUN]} \\
-Train vocab (raw / min\_freq=5) & \textcolor{red}{[PENDING COLAB RUN]} \\
-Test token OOV rate & \textcolor{red}{[PENDING COLAB RUN]} \\
+Images / Captions & 8,091 / 40,455 (5 captions per image) \\
+Train / Val / Test (by image) & 6,000 (30,000) / 1,000 (5,000) / 1,091 (5,455 caps) \\
+Caption length (mean / med / 95th) & 10.79 / 10.0 / 18.0 words (max 36) \\
+Train vocab (raw / $\text{min\_freq}=5$) & 7,703 / 2,555 tokens (incl.\ 4 special tokens) \\
+Test token OOV rate (\texttt{<unk>}) & 3.35\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{c3_eda_caption_lengths.png}
+\caption{EDA: (a) caption-length histogram ($40,455$ captions); (b) top-$20$ most frequent words in the $30,000$ training captions.}
+\label{fig:c3eda}
+\end{figure}
 
 \section{Methodology}
 \subsection{Learning Setting}
-Frozen ImageNet-pretrained ResNet-50 (\texttt{IMAGENET1K\_V2}) extracts cached $2048$-d global features for Model~1 (Merge LSTM) and $7\times 7\times 2048$ spatial grids for Model~2 (Bahdanau Spatial Attention LSTM). Both decoders are compared across Greedy ($k=1$) and Beam Search ($k=3, 5$) decoding, plus optional zero-shot BLIP [2].
+A frozen ImageNet-pretrained \textbf{ResNet-50} (\texttt{IMAGENET1K\_V2}) extracts cached representations in $93.3\,\text{s}$ on Tesla~T4: $2048$-d global average-pooled vectors for \textbf{Model~1 (Merge LSTM)} and $7\times 7\times 2048$ (\texttt{float16} memmap) spatial grids for \textbf{Model~2 (Show, Attend and Tell)} [2]. Model~1 embeds prefix tokens, processes them with an LSTM, and concatenates image and hidden states before softmax prediction. Model~2 applies Bahdanau additive spatial attention at each step with doubly-stochastic regularisation ($\lambda_{\text{attn}}=0.5$). Both are compared against zero-shot \texttt{Salesforce/blip-image-captioning-base} (Beam $k=3$, $135.3\,\text{s}$ inference).
 
 \subsection{Data Split Approach}
-Images are split $6,000 / 1,000 / 1,091$ by unique image ID (\texttt{random\_state=42}) so all five captions of any image stay in the same split. Vocabulary and IDF/token counts are fitted on the $6,000$ training images only.
+Images are randomly permuted (\texttt{RANDOM\_SEED=42}) and partitioned by image ID into $6,000$ train / $1,000$ validation / $1,091$ test images. The word vocabulary ($\text{min\_freq}=5$) is fitted strictly on the $6,000$ training images, and the $1,091$ test images are evaluated once after early stopping.
 
 \subsection{Parameter Settings}
+Table~\ref{tab:c3params} summarises architectures, optimisers, early stopping, and measured Tesla~T4 runtimes.
+
 \begin{table}[h!]
 \centering
-\caption{Architecture and training settings.}
+\caption{Model architectures, training settings, and Tesla~T4 runtimes.}
+\label{tab:c3params}
 \scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lll@{}}
 \toprule
 \textbf{Model} & \textbf{Architecture / Hyperparameters} & \textbf{Hardware \& Time} \\
 \midrule
-Model 1 (Merge) & Embed=256, LSTM=256, Adam lr=1e-3, bs=64 & \textcolor{red}{[PENDING T4 RUN]} \\
-Model 2 (Attn.) & Att=256, LSTMCell=256, $\lambda_{\text{attn}}=0.5$, bs=64 & \textcolor{red}{[PENDING T4 RUN]} \\
+Model 1 (Merge) & Embed=256, LSTM=256, drop=0.35, Adam lr=1e-3, bs=64 & Tesla T4, 15 ep, 61.6s \\
+Model 2 (Attn.) & Att=256, LSTMCell=256, $\lambda_{\text{attn}}=0.5$, bs=64, pat=3 & Tesla T4, 12 ep, 721.1s \\
+BLIP-base & Zero-shot \texttt{blip-image-captioning-base}, beam=3 & Tesla T4, infer 135.3s \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \section{Results and Analysis}
 \subsection{Results}
+Table~\ref{tab:c3res} reports test Corpus BLEU-1..4, distinct-word counts, and mean generated length on $n=1,091$ test images. Fig.~\ref{fig:c3loss} displays training/validation loss curves (Merge best val loss $2.6472$ at epoch~14; Attention early-stopped at epoch~12 with best val loss $2.6829$ at epoch~9) alongside BLEU comparison, and Fig.~\ref{fig:c3ex} shows three good and three poor test examples.
+
 \begin{table}[h!]
 \centering
-\caption{Test Corpus BLEU-1..4 and distinct words ($n=1,091$ test images).}
+\caption{Test Corpus BLEU-1..4, distinct words, and mean length ($n=1,091$ test images). Best trained score in bold.}
+\label{tab:c3res}
 \scriptsize
-\begin{tabular}{@{}lcccccc@{}}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccccc@{}}
 \toprule
-\textbf{Model} & \textbf{Dec.} & \textbf{B-1} & \textbf{B-2} & \textbf{B-3} & \textbf{B-4} & \textbf{Dist.} \\
+\textbf{Model} & \textbf{Decoding} & \textbf{B-1} & \textbf{B-2} & \textbf{B-3} & \textbf{B-4} & \textbf{Dist.} & \textbf{Len.} \\
 \midrule
-Merge LSTM & Greedy & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
-Merge LSTM & Beam-3 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
-Merge LSTM & Beam-5 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
-Attn.\ LSTM & Greedy & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
-Attn.\ LSTM & Beam-3 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
-Attn.\ LSTM & Beam-5 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Merge LSTM & Greedy ($k=1$) & 0.5678 & 0.3916 & 0.2595 & 0.1705 & 436 & 11.19 \\
+Merge LSTM & Beam ($k=3$) & 0.5891 & 0.4117 & 0.2809 & 0.1891 & 415 & 10.78 \\
+Merge LSTM & Beam ($k=5$) & 0.5956 & 0.4179 & 0.2852 & 0.1920 & 398 & 10.41 \\
+\midrule
+Attn.\ LSTM & Greedy ($k=1$) & 0.6007 & 0.4205 & 0.2851 & 0.1887 & \textbf{496} & 10.11 \\
+Attn.\ LSTM & Beam ($k=3$) & 0.6262 & 0.4513 & 0.3215 & \textbf{0.2245} & 441 & 9.72 \\
+Attn.\ LSTM & Beam ($k=5$) & \textbf{0.6295} & \textbf{0.4524} & \textbf{0.3217} & 0.2240 & 440 & 9.45 \\
+\midrule
+BLIP-base (ZS) & Beam ($k=3$) & 0.6452 & 0.4862 & 0.3542 & 0.2546 & 516 & 6.94 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{c3_loss_curves.png}
+\caption{(a) Cross-entropy training/validation curves; (b) Corpus BLEU-1..4 comparing Merge, Attention, and zero-shot BLIP.}
+\label{fig:c3loss}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{c3_examples_grid.png}
+\caption{Six test predictions (3 good, 3 poor ranked by Attention Beam-3 BLEU-2): Ref, Model~1 (Merge), and Model~2 (Attention).}
+\label{fig:c3ex}
+\end{figure}
+
 \subsection{Analysis}
-\textcolor{red}{[PENDING COLAB RUN: Insert figures \texttt{c3\_eda\_caption\_lengths.png}, \texttt{c3\_loss\_curves.png}, and \texttt{c3\_examples\_grid.png} and answer beam search vs.\ distinct words, safe repetitive captions, and counting/colour/action/gender errors from real notebook outputs.]}
+\textbf{Attention vs.\ Merge \& Beam Search vs.\ Distinct Words:} Spatial Attention consistently beats Merge across every decoding setting ($+0.0354$ BLEU-4 at $k=3$: $0.2245$ vs.\ $0.1891$) because $7\times 7$ patch attention localises dogs, surfers, and water explicitly instead of compressing the whole image into one $2048$-d vector. Beam search ($k=3$) substantially boosts BLEU-4 over greedy decoding for both Merge ($0.1705 \to 0.1891$) and Attention ($0.1887 \to 0.2245$), while $k=5$ yields marginal gains ($0.1920$ Merge, $0.2240$ Attention). Crucially, beam search shrinks vocabulary diversity and length: distinct words fall from $436 \to 415 \to 398$ (Merge) and $496 \to 441 \to 440$ (Attention), while mean length drops from $11.19 \to 10.41$ and $10.11 \to 9.45$ words, confirming that length-normalised beam search prefers safer, shorter phrasing.
+
+\textbf{Why safe, repetitive captions appear:} Even the most diverse trained run uses only $496 / 2,555$ active vocabulary tokens ($19.4\%$), and Beam-5 Merge uses just $398$. Under cross-entropy loss with skewed word counts (Fig.~\ref{fig:c3eda}b), decoders hedge toward high-probability templates (\textit{``a group of people are standing...''}, \textit{``two dogs play together''}) rather than risking rare words like \texttt{ceremony}, \texttt{priest}, or \texttt{bohemians}. Zero-shot \texttt{BLIP-base} reaches higher BLEU-4 ($0.2546$) and $516$ distinct words despite shorter outputs ($6.94$ words).
+
+\textbf{Error modes in Fig.~\ref{fig:c3ex}:} On canonical scenes (Good~\#1--\#3, BLEU-2 $=1.00$), both models match actions and dogs accurately (\textit{``a surfer rides a wave''}, \textit{``a brown dog runs through the water''}, \textit{``...through the snow''}). Failure cases reveal three clear error types: (1)~\textbf{Counting \& gender bias} (Poor~\#2, BLEU-2 $=0.0254$): four pedestrians with a shopping cart become \textit{``a man and woman walk down the street''} (M1) or \textit{``two women walking on a sidewalk''} (M2); (2)~\textbf{Colour \& action omission / hallucination} (Poor~\#3, BLEU-2 $=0.0000$): \textit{``a black dog bites a white dog on the grass''} loses both coat colours and becomes \textit{``two dogs play tug of war''} (M1 hallucinating an unseen rope) or generic \textit{``two dogs play together''} (M2); (3)~\textbf{Missed context/objects} (Poor~\#1, BLEU-2 $=0.0302$): a couple holding a baby beside a priest is reduced to \textit{``a group of people are standing...''}. Limitations include frozen ResNet-50 features and cross-entropy exposure bias.
 
 \section{Conclusion}
-\textcolor{red}{[PENDING COLAB RUN: Summarise key observed findings in 2--3 sentences.]}
+Spatial Attention LSTM with Beam Search ($k=3$) achieved $0.2245$ test BLEU-4 ($0.6262$ BLEU-1) on Flickr8k, outperforming Merge LSTM ($0.1920$ best BLEU-4) while trailing pretrained zero-shot \texttt{BLIP-base} ($0.2546$). Beam search improved BLEU over greedy decoding ($+0.0186$ to $+0.0358$ BLEU-4) at the cost of fewer distinct words ($496 \to 440$) and shorter, safer templates, while poor examples exhibited counting, colour-omission, and gender-bias errors. Future work should fine-tune the CNN backbone and apply self-critical sequence training (CIDEr/BLEU RL) or scheduled sampling.
 
 \section*{AI Use Disclosure}
-I used Antigravity (AI coding agent) for writing the PyTorch ResNet-50 caching, Merge/Attention LSTM decoders, beam-search decoding, and evaluation cells in \texttt{C3\_notebook.ipynb}, and structuring this \LaTeX\ report template. I will verify all outputs by running the notebook on Google Colab T4 GPU and populating the final report strictly from real executed outputs.
+I used Antigravity (AI coding agent) for generating the PyTorch ResNet-50 caching, Merge/Attention LSTM decoders, beam-search decoding, and plotting code in \texttt{C3\_notebook.ipynb}, and drafting this \LaTeX\ report. All code was executed end-to-end on Google Colab (Tesla~T4 GPU), and every metric, loss curve, runtime, and qualitative example in this report was verified directly against the executed notebook outputs and figures. All experiments, results, and analysis are checked by me, and I take full responsibility for this work.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{9}\scriptsize
 \bibitem{flickr8k} M.~Hodosh, P.~Young, and J.~Hockenmaier, ``Framing Image Description as a Ranking Task,'' \textit{JAIR}, vol.~47, pp.~853--899, 2013.
 \bibitem{xu2015} K.~Xu \textit{et al.}, ``Show, Attend and Tell: Neural Image Caption Generation with Visual Attention,'' \textit{ICML}, 2015.
 \end{thebibliography}
