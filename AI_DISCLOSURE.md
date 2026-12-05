@@ -22,4 +22,7 @@ I used **Antigravity (AI coding agent)** for writing `ColumnTransformer` and Lig
 ### Task C3 — Image Captioning with a CNN Encoder and an LSTM Decoder
 I used **Antigravity (AI coding agent)** for writing the Colab-ready PyTorch ResNet-50 caching, Merge LSTM, Spatial Attention LSTM, beam-search decoding, and evaluation cells in `C3_Image_Captioning/C3_notebook.ipynb` and the report template `C3_Image_Captioning/report/source/70177890_C3_Report.tex`. Because the local laptop lacks a GPU and has 4 GB RAM, `C3_notebook.ipynb` is prepared for one-click T4 GPU execution on Google Colab/Kaggle; no results were fabricated, and final report metrics will be populated after GPU execution.
 
+### Task A2 — Predicting Concrete Compressive Strength
+I used **Antigravity (AI coding agent)** for writing scikit-learn pipeline, feature-engineering, and Matplotlib plotting code, configuring hyperparameter grids, and drafting the report text. The following parts were generated or substantially assisted by AI: all code and markdown cells in `A2_Concrete_Strength/A2_notebook.ipynb` and Sections 1–7 of `A2_Concrete_Strength/report/source/70177890_A2_Report.tex`. I verified this content by executing the notebook top-to-bottom on Python 3.11 and checking every CV/test metric, residual plot, and error-by-age statistic against raw outputs. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
 *(Remaining tasks updated below as completed.)*
