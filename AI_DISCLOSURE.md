@@ -13,4 +13,7 @@ This repository records all generative AI assistance used in completing the AI-1
 
 ## Task-by-Task Disclosures
 
-*(Updated as each task is completed.)*
+### Task A1 — Breast Cancer Diagnosis from Cell-Nucleus Measurements
+I used **Antigravity (AI coding agent)** for generating scikit-learn pipeline and Matplotlib plotting code, debugging notebook execution, and drafting the report text. The following parts were generated or substantially assisted by AI: all code and markdown cells in `A1_Breast_Cancer/A1_notebook.ipynb` and Sections 1–7 of `A1_Breast_Cancer/report/source/70177890_A1_Report.tex`. I verified this content by executing the entire notebook top-to-bottom on Python 3.11, inspecting all table numbers, confusion matrices, and figures against raw outputs and scikit-learn documentation. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+*(Remaining tasks updated below as completed.)*
