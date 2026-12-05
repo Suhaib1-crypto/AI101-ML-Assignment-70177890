@@ -8,9 +8,9 @@
 |---|---|
 | **Name** | SUHAIB ASHIQ |
 | **Roll No / SAP ID** | 70177890 |
-| **Section** | `[YOUR_SECTION]` |
-| **GitHub Username** | `[YOUR_GITHUB_USERNAME]` |
-| **Repository URL** | `https://github.com/[YOUR_GITHUB_USERNAME]/AI101-ML-Assignment-70177890` |
+| **Section** | BSRAI B (5th) |
+| **GitHub Username** | Suhaib1-crypto |
+| **Repository URL** | `https://github.com/Suhaib1-crypto/AI101-ML-Assignment-70177890` |
 
 ## Tasks Overview
 
