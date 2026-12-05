@@ -1,0 +1,191 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=1.5cm,bottom=1.55cm,left=1.35cm,right=1.35cm,columnsep=0.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\graphicspath{{../../figures/}{figures/}{./}}
+
+\captionsetup{font=small,labelfont=bf,skip=2pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt plus 2pt minus 1pt}{2.5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{4.5pt plus 1pt minus 1pt}{2pt plus 1pt}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+    {\Large\textbf{Task B2: Predicting Wine Critic Scores from Tasting Notes and Metadata}}\par\vspace{4pt}
+    {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{[YOUR\_SECTION]}}\par\vspace{2pt}
+    {\footnotesize Repository: \texttt{https://github.com/[YOUR\_GITHUB\_USERNAME]/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{3pt}
+}]
+
+\section{Introduction}
+WineEnthusiast critic scores (\texttt{points}, 80--100) blend tangible bottle attributes---price, appellation, grape variety, and reviewer calibration---with qualitative praise in a critic's tasting note. Predicting critic scores from mixed tabular metadata and text tests how much linguistic sentiment adds beyond price and origin, provided duplicate reviews are removed before splitting to avoid target leakage. Comparing Ridge Regression, Linear SVR, and LightGBM across metadata-only, text-only, and combined ablations on $119,955$ deduplicated reviews, combined Ridge Regression achieves a held-out test MAE of $1.1751$ points (RMSE $1.4993$, $R^2 = 0.7655$), improving $R^2$ by $+0.3363$ over metadata alone.
+
+\section{Problem Statement}
+Given a deduplicated review $x = (x_{\text{text}}, x_{\text{num}}, x_{\text{cat}})$ comprising a tasting note (\texttt{description}), numeric $\ln(\text{price})$ with missingness indicator, and categorical tags (\texttt{country}, \texttt{province}, \texttt{variety}, \texttt{winery}, \texttt{taster\_name}), learn $f : x \mapsto y \in [80, 100]$ predicting critic \texttt{points}. Success is evaluated on a held-out 10\% test set via \textbf{MAE}, \textbf{RMSE}, and \textbf{$R^2$}, alongside MAE across score bands ($80$--$84$, $85$--$89$, $90$--$94$, $95$--$100$).
+
+\section{Dataset Used}
+We use \textbf{Wine Reviews (WineEnthusiast)} (\texttt{zynicide/wine-reviews}, \texttt{winemag-data-130k-v2.csv}, CC BY-NC-SA~4.0) [1], containing $129,971$ raw rows. \textbf{Pre-split deduplication:} Removing exact duplicate \texttt{description} strings drops $10,016$ duplicates, leaving $119,955$ unique reviews. Missing \texttt{price} ($8,388$ rows, $6.99\%$) is handled inside the pipeline via $\ln(\text{price})$ median imputation plus a binary missingness indicator; rare categorical values are grouped beyond top-40 levels per column.
+
+\section{Dataset Statistics}
+Table~\ref{tab:b2data} summarises counts and splits. Fig.~\ref{fig:b2eda} shows the bell-shaped points distribution ($88.44 \pm 3.09$), $\ln(\text{price})$ ($r=0.6177$ with points), top-10 countries (led by US $50,448$, France $20,351$, Italy $17,921$), and tasting-note word length increasing monotonically with score ($r=0.5218$).
+
+\begin{table}[h!]
+\centering
+\caption{Dataset statistics after deduplication ($n=119,955$).}
+\label{tab:b2data}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (raw / deduplicated) & 129,971 / 119,955 (10,016 duplicates removed) \\
+Features (Combined) & 15,182 (2 num + 180 OHE cat + 15,000 TF-IDF 1--2g) \\
+Target (\texttt{points}) & Range 80--100, mean $88.442 \pm 3.093$ \\
+Price missing / corr($\ln P$, pts) & 8,388 (6.99\%) / $r = 0.6177$ (raw max \$3,300) \\
+Train / val / test (80/10/10) & 95,964 / 11,995 / 11,996 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{b2_eda_overview.png}
+\caption{EDA: (a) points distribution; (b) $\ln(\text{price})$; (c) top-10 countries; (d) mean description word length vs.\ points.}
+\label{fig:b2eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We compare four regressors inside leakage-free \texttt{ColumnTransformer} pipelines: (1)~\textbf{Mean Baseline} (\texttt{DummyRegressor}), (2)~\textbf{Ridge Regression}, (3)~\textbf{Linear SVR} (\texttt{dual=True}), and (4)~\textbf{LightGBM}. Numeric $\ln(\text{price})$ uses median imputation + missing indicator + \texttt{StandardScaler}; categories use constant imputation + top-40 \texttt{OneHotEncoder}; text uses 1--2 gram sublinear TF-IDF (\texttt{max\_features=15000}).
+
+\subsection{Data Split Approach}
+After removing $10,016$ duplicates, we apply an $80/10/10$ split (\texttt{random\_state=42}). All preprocessors fit strictly on the $95,964$ training reviews; hyperparameters tune on the $11,995$ validation reviews by RMSE before evaluating once on the $11,996$ test reviews.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:b2params} lists validation tuning ranges and selected models.
+
+\begin{table}[h!]
+\centering
+\caption{Validation search spaces and selected hyperparameters.}
+\label{tab:b2params}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected (Val RMSE / $R^2$)} \\
+\midrule
+Mean Baseline & \texttt{strategy='mean'} & Mean (3.0802 / 0.0000) \\
+Ridge Regression & $\alpha \in \{1.0, 3.0, 10.0\}$ & $\alpha = 1.0$ (\textbf{1.4707} / \textbf{0.7720}) \\
+Linear SVR & $C \in \{0.2, 0.5, 1.0\}$ & $C = 1.0$ (1.5176 / 0.7572) \\
+LightGBM & \texttt{n\_est}=120, \texttt{leaves}=31, \texttt{lr}=0.1 & \texttt{colsample}=0.10 (1.6415 / 0.7160) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:b2res} reports test MAE, RMSE, and $R^2$ for every model across all three ablations; Table~\ref{tab:b2bands} reports MAE/bias per score band and the no-deduplication leakage check; Fig.~\ref{fig:b2res} shows residuals and band MAE; Fig.~\ref{fig:b2words} shows top Ridge tasting-note weights.
+
+\begin{table}[h!]
+\centering
+\caption{Held-out test results for every model and ablation ($n=11,996$).}
+\label{tab:b2res}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{Modality} & \textbf{Model} & \textbf{Feat.} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test $R^2$} \\
+\midrule
+All & Mean Baseline & 0 & 2.5378 & 3.0959 & 0.0000 \\
+\midrule
+Metadata-only & Ridge Regression & 182 & 1.8539 & 2.3390 & 0.4292 \\
+Metadata-only & Linear SVR & 182 & 1.8513 & 2.3439 & 0.4268 \\
+Metadata-only & LightGBM & 182 & 2.0390 & 2.5313 & 0.3315 \\
+\midrule
+Text-only & Ridge Regression & 15,000 & 1.3215 & 1.6825 & 0.7046 \\
+Text-only & Linear SVR & 15,000 & 1.3402 & 1.7078 & 0.6957 \\
+Text-only & LightGBM & 15,000 & 1.4800 & 1.8750 & 0.6332 \\
+\midrule
+Combined & Ridge Regression & 15,182 & \textbf{1.1751} & \textbf{1.4993} & \textbf{0.7655} \\
+Combined & Linear SVR & 15,182 & 1.2119 & 1.5542 & 0.7480 \\
+Combined & LightGBM & 15,182 & 1.3060 & 1.6631 & 0.7114 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Score-band error (Ridge Combined) and deduplication leakage effect.}
+\label{tab:b2bands}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Band / Experiment} & \textbf{n} & \textbf{Mean Act.\ / Pred.} & \textbf{Bias} & \textbf{MAE} & \textbf{RMSE} \\
+\midrule
+Band 80--84 & 1,193 & 83.14 / 84.28 & $-1.1487$ & 1.4920 & 1.8731 \\
+Band 85--89 & 6,242 & 87.11 / 87.41 & $-0.3024$ & \textbf{1.0413} & \textbf{1.3208} \\
+Band 90--94 & 4,325 & 91.42 / 90.75 & $+0.6729$ & 1.2387 & 1.5585 \\
+Band 95--100 & 236 & 95.66 / 94.03 & $+1.6266$ & 1.9479 & 2.4226 \\
+\midrule
+No Dedup (Leaky, 1,576 dupes) & 12,998 & -- & -- & 1.1477 & 1.4639 ($R^2=.7734$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{b2_results_resid_bands.png}
+\caption{(a) Residual plot for combined Ridge; (b) Test MAE per true score band showing tail errors.}
+\label{fig:b2res}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{b2_ridge_words.png}
+\caption{Top 12 positive and negative Ridge tasting-note word coefficients.}
+\label{fig:b2words}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{How much does the tasting note add beyond price and origin?} Metadata alone achieves $0.4292$ $R^2$ ($\text{MAE}=1.8539$). TF-IDF tasting notes alone reach $0.7046$ $R^2$ ($\text{MAE}=1.3215$), and combining text with price/origin improves Ridge further to $0.7655$ $R^2$ ($\text{MAE}=1.1751$)---an extra $+0.3363$ $R^2$ ($-0.6788$ pts MAE) over metadata alone, and $+0.0609$ $R^2$ over text alone. High-dimensional linear Ridge/SVR outperform shallow subsampled LightGBM on $15\text{k}$ sparse n-grams.
+
+\textbf{Which words push scores up or down?} Top positive Ridge coefficients reflect acclaim and cellar potential (\texttt{superb} $+8.390$, \texttt{gorgeous} $+8.194$, \texttt{94} $+7.695$, \texttt{beautiful} $+7.647$, \texttt{delicious} $+7.385$, \texttt{complex} $+6.916$, \texttt{years} $+6.882$), whereas defect and thinness descriptors pull scores down (\texttt{lacks} $-5.996$, \texttt{odd} $-5.111$, \texttt{volatile} $-4.893$, \texttt{strange} $-4.575$, \texttt{thin} $-4.551$, \texttt{sour} $-4.488$).
+
+\textbf{Why are extremes ($80$--$84$ and $95$+) predicted worst?} Under squared-error loss, noisy predictors shrink conditional expectations toward the $88.4$ mean (\textbf{regression to the mean}). Consequently, $80$--$84$ wines are over-predicted by $1.15$ points ($\text{MAE}=1.4920$) and rare $95$--$100$ wines are under-predicted by $1.63$ points ($\text{MAE}=1.9479$), compared to $1.0413$ MAE in the dense $85$--$89$ center.
+
+\textbf{What happens without de-duplication?} Skipping pre-split deduplication leaks $1,576$ exact test descriptions ($12.1\%$ of the test set) into training, letting Ridge memorise exact review-to-score pairs and artificially inflating test $R^2$ ($0.7655 \to 0.7734$) while lowering MAE ($1.1751 \to 1.1477$).
+
+\section{Conclusion}
+Combined Ridge Regression achieved $1.1751$ MAE ($1.4993$ RMSE, $R^2=0.7655$) on $119,955$ deduplicated WineEnthusiast reviews, outperforming Linear SVR, LightGBM, and single-modality baselines. Tasting notes contributed the largest predictive gain ($+0.3363$ $R^2$ over metadata), while extreme score bands suffered regression to the mean. Future work could test pretrained transformer embeddings or quantile/ordinal losses to better capture tail scores.
+
+\section*{AI Use Disclosure}
+I used Antigravity (AI coding agent) for writing \texttt{ColumnTransformer} pipelines, pre-split deduplication, Ridge/SVR/LightGBM evaluation, and plotting code, and drafting this report. The following parts were generated or substantially assisted by AI: all code/markdown cells in \texttt{B2\_notebook.ipynb} and Sections 1--7 of this report. I verified this content by executing the notebook top-to-bottom and checking every table, residual plot, Ridge word weight, and leakage comparison against raw outputs and scikit-learn documentation [2]. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\bibitem{winemag} Z.~Thoutt, ``Wine Reviews (WineEnthusiast),'' Kaggle, 2017. \url{https://www.kaggle.com/datasets/zynicide/wine-reviews}
+\bibitem{sklearn} F.~Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
