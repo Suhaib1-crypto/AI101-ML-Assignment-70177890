@@ -25,7 +25,7 @@
 | Pool | Task ID | Task Title | Notebook | Report PDF | Status |
 |---|---|---|---|---|---|
 | Pool A | **A2** | Concrete Compressive Strength | [A2_notebook.ipynb](A2_Concrete_Strength/A2_notebook.ipynb) | [70177890_A2_Report.pdf](A2_Concrete_Strength/report/70177890_A2_Report.pdf) | Complete (Local) |
-| Pool A | **A3** | Dry Bean Variety Recognition | [A3_notebook.ipynb](A3_Dry_Bean/A3_notebook.ipynb) | [70177890_A3_Report.pdf](A3_Dry_Bean/report/70177890_A3_Report.pdf) | Pending |
+| Pool A | **A3** | Dry Bean Variety Recognition | [A3_notebook.ipynb](A3_Dry_Bean/A3_notebook.ipynb) | [70177890_A3_Report.pdf](A3_Dry_Bean/report/70177890_A3_Report.pdf) | Complete (Local) |
 | Pool B | **B1** | Fraudulent Job Postings | [B1_notebook.ipynb](B1_Fake_Job_Postings/B1_notebook.ipynb) | [70177890_B1_Report.pdf](B1_Fake_Job_Postings/report/70177890_B1_Report.pdf) | Pending |
 | Pool B | **B2** | Wine Critic-Score Prediction | [B2_notebook.ipynb](B2_Wine_Reviews/B2_notebook.ipynb) | [70177890_B2_Report.pdf](B2_Wine_Reviews/report/70177890_B2_Report.pdf) | Pending |
 | Pool C | **C1** | English-to-Urdu Machine Translation | [C1_notebook.ipynb](C1_EN_UR_Translation/C1_notebook.ipynb) | [70177890_C1_Report.pdf](C1_EN_UR_Translation/report/70177890_C1_Report.pdf) | Pending |
