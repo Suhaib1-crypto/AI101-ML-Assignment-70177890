@@ -1,0 +1,182 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=1.5cm,bottom=1.55cm,left=1.35cm,right=1.35cm,columnsep=0.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{enumitem}
+
+\graphicspath{{../../figures/}{figures/}{./}}
+
+\captionsetup{font=small,labelfont=bf,skip=2pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{6pt plus 2pt minus 1pt}{2.5pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{4.5pt plus 1pt minus 1pt}{2pt plus 1pt}
+\setlist[itemize]{noitemsep,topsep=1.5pt,leftmargin=1.1em}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+    {\Large\textbf{Task B3: Predicting Star Ratings of E-Commerce Clothing Reviews}}\par\vspace{4pt}
+    {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{[YOUR\_SECTION]}}\par\vspace{2pt}
+    {\footnotesize Repository: \texttt{https://github.com/[YOUR\_GITHUB\_USERNAME]/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{3pt}
+}]
+
+\section{Introduction}
+E-commerce platforms rely on customer reviews to monitor product quality and surface satisfaction trends, yet written reviews often mix praise and fit complaints across an uneven 1--5 star scale. We build strictly leakage-free \texttt{ColumnTransformer} pipelines combining TF-IDF review text with reviewer/product metadata to predict star ratings, compare class-weighted vs.\ unweighted models, conduct a structured-vs.-text modality ablation, and evaluate a 3-class business re-framing. On the held-out test set, class-weighted LightGBM and Multinomial Logistic Regression reach Macro-F1 scores of $0.4942$ and $0.4850$ (improving $+0.0384$ to $+0.0651$ over unweighted baselines), with TF-IDF text driving performance and structured metadata adding $+0.0153$ Macro-F1.
+
+\section{Problem Statement}
+Given a mixed-modality review record $x = (x_{\text{text}}, x_{\text{num}}, x_{\text{cat}})$ containing concatenated title and review text, numeric reviewer/engagement attributes (\texttt{Age}, $\log(1+\text{Positive Feedback Count})$, word length), and categorical product tags (\texttt{Division}, \texttt{Department}, \texttt{Class}), learn a 5-class ordinal classifier $f : x \mapsto y \in \{1, 2, 3, 4, 5\}$. Because ratings skew strongly toward $5\star$ ($55.4\%$), \textbf{Macro-F1} is our primary metric alongside Accuracy, Weighted-F1, per-class recall, and Ordinal MAE ($\text{mean}|\hat{y}-y|$). \textbf{Leakage rule:} \texttt{Recommended IND} is strictly excluded because customers submit it simultaneously with the rating, so it is unavailable at prediction time.
+
+\section{Dataset Used}
+We use the \textbf{Women's E-Commerce Clothing Reviews} dataset from Kaggle (\texttt{nicapotato/womens-ecommerce-clothing-reviews}, CC0 Public Domain) [1], comprising $23,486$ raw records and $11$ columns. Cleaning drops $845$ rows lacking \texttt{Review Text}, leaving $22,641$ reviews. Missing \texttt{Title} values ($3,810$ raw) are replaced with empty strings and concatenated with \texttt{Review Text}; \texttt{Recommended IND}, \texttt{Unnamed: 0}, and \texttt{Clothing ID} are removed. Thirteen rows with missing category names are imputed inside the pipeline (\texttt{Unknown}).
+
+\section{Dataset Statistics}
+Table~\ref{tab:b3data} summarises dataset properties and splits, and Fig.~\ref{fig:b3eda} presents the rating skew, review length per rating, reviewer age distribution, and mean ratings across departments.
+
+\begin{table}[h!]
+\centering
+\caption{Dataset statistics after cleaning ($n = 22,641$).}
+\label{tab:b3data}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Samples (after cleaning) & 22,641 (845 empty-text rows dropped) \\
+Features (num.\ / cat.\ / text) & 3 / 3 / 1 merged (\texttt{Title+Review Text}) \\
+Target classes & Ratings $1\star$--$5\star$ ($4.184 \pm 1.116$) \\
+Class counts (1 / 2 / 3 / 4 / 5) & 821 / 1,549 / 2,823 / 4,908 / 12,540 \\
+Review length (words) & Mean $63.1 \pm 29.1$, median $62$ (range 2--121) \\
+Train vocab.\ (min\_df=2, 1--2g) & 71,783 unique n-grams (capped to 12,000) \\
+Missing values (post-clean) & 13 rows in Division/Dept/Class (0.06\%) \\
+Train / val / test (70/15/15) & 15,848 / 3,396 / 3,397 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{b3_eda_overview.png}
+\caption{EDA: (a) 5-star skew ($55.4\%$ $5\star$); (b) review word length by rating; (c) reviewer age histogram; (d) mean rating by department.}
+\label{fig:b3eda}
+\end{figure}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We compare three supervised multi-class classifiers using \texttt{ColumnTransformer}: (1)~\textbf{Multinomial Logistic Regression}, (2)~\textbf{Linear SVM (\texttt{LinearSVC})}, and (3)~\textbf{LightGBM} gradient-boosted trees, each evaluated both unweighted and with \texttt{class\_weight='balanced'}. Numeric columns use median imputation + \texttt{StandardScaler}; categories use constant imputation + \texttt{OneHotEncoder}; text uses 1--2 gram \texttt{TfidfVectorizer} (\texttt{max\_features=12000}, sublinear TF).
+
+\subsection{Data Split Approach}
+We use a stratified $70/15/15$ train/validation/test split (\texttt{random\_state=42}). All scalers, encoders, imputers, and TF-IDF vocabularies are fitted strictly on the $15,848$ training reviews. Hyperparameters are tuned on the $3,396$ validation reviews by Macro-F1, and the $3,397$ test reviews are evaluated once.
+
+\subsection{Parameter Settings}
+Table~\ref{tab:b3params} gives the validation search spaces and selected settings.
+
+\begin{table}[h!]
+\centering
+\caption{Validation search spaces and selected hyperparameters.}
+\label{tab:b3params}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Search Space} & \textbf{Selected (Val Macro-F1)} \\
+\midrule
+LogReg (unw.\ / bal.) & $C \in \{0.5,1.0,2.0\}$ & $C=2.0$ (0.4539) / $C=1.0$ (\textbf{0.4881}) \\
+LinearSVC (unw.\ / bal.) & $C \in \{0.05,0.2,0.5\}$ & $C=0.5$ (0.4406) / $C=0.05$ (0.4800) \\
+LightGBM (unw.\ / bal.) & \texttt{n\_est}=100, \texttt{leaves}=31, \texttt{lr}=0.1 & \texttt{cw=None} (0.4204) / \texttt{bal.} (0.4671) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+Table~\ref{tab:b3test} reports held-out test results ($n=3,397$), Table~\ref{tab:b3ablation} reports the mandatory modality ablation plus 3-class re-framing, and Fig.~\ref{fig:b3res} displays the $5\times 5$ confusion matrix and modality ablation bars.
+
+\begin{table}[h!]
+\centering
+\caption{Held-out test results ($n=3,397$). Best value in bold.}
+\label{tab:b3test}
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Acc} & \textbf{M-F1} & \textbf{W-F1} & \textbf{MAE} & \textbf{R1} & \textbf{R2} & \textbf{R3} & \textbf{R4} & \textbf{R5} \\
+\midrule
+LogReg (None) & \textbf{0.6547} & 0.4466 & 0.6337 & \textbf{0.4254} & .228 & .224 & .366 & .387 & .906 \\
+LogReg (bal.) & 0.6291 & 0.4850 & 0.6406 & 0.4572 & \textbf{.496} & \textbf{.341} & .434 & \textbf{.483} & .775 \\
+LinSVC (None) & 0.6526 & 0.4413 & 0.6287 & 0.4427 & .244 & .207 & .366 & .364 & .912 \\
+LinSVC (bal.) & 0.6523 & 0.4757 & 0.6389 & 0.4392 & \textbf{.496} & .310 & .439 & .311 & .887 \\
+LGBM (None) & 0.6491 & 0.4291 & 0.6178 & 0.4563 & .195 & .211 & .354 & .322 & \textbf{.928} \\
+LGBM (bal.) & 0.6350 & \textbf{0.4942} & \textbf{0.6412} & 0.4492 & .447 & .336 & \textbf{.441} & .465 & .794 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Modality ablation and 3-class re-framing (LogReg $C=1.0$).}
+\label{tab:b3ablation}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Experiment / Setting} & \textbf{Feat.} & \textbf{Acc} & \textbf{Macro-F1} & \textbf{W-F1} & \textbf{MAE} \\
+\midrule
+Structured-only (cw=bal.) & 35 & 0.2794 & 0.2045 & 0.3199 & 1.4922 \\
+Text-only (cw=bal.) & 12,000 & 0.6085 & 0.4697 & 0.6240 & 0.4890 \\
+Combined (cw=bal.) & 12,035 & \textbf{0.6291} & \textbf{0.4850} & \textbf{0.6406} & \textbf{0.4572} \\
+\midrule
+3-Class LogReg (cw=None) & 12,035 & \textbf{0.8354} & 0.6030 & 0.8141 & -- \\
+3-Class LogReg (cw=bal.) & 12,035 & 0.8148 & \textbf{0.6525} & \textbf{0.8292} & -- \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[h!]
+\centering
+\includegraphics[width=\linewidth]{b3_results_cm_ablation.png}
+\caption{(a) $5\times 5$ confusion matrix of validation-selected LogReg (\texttt{cw=balanced}); (b) Modality ablation comparing Accuracy, Macro-F1, and Ordinal MAE.}
+\label{fig:b3res}
+\end{figure}
+
+\subsection{Analysis}
+\textbf{Class weighting \& model comparison:} Balancing class weights raises test Macro-F1 across all three families ($+0.0384$ LogReg, $+0.0344$ LinearSVC, $+0.0651$ LightGBM) and roughly doubles $1\star$ recall ($0.195$--$0.244 \to 0.447$--$0.496$), trading $0.03$--$2.6\%$ accuracy. Overall, $93.32\%$ of LogReg (\texttt{cw=balanced}) predictions fall within $\pm 1\star$ ($62.91\%$ exact, $30.41\%$ off by $1\star$).
+
+\textbf{Adjacent 4 vs.\ 5 confusion:} Exactly $561$ of $1,260$ errors ($44.5\%$) are $4\star\leftrightarrow 5\star$ swaps. This largely reflects \textbf{label ambiguity} rather than model failure: customers write glowing prose yet award $4\star$ instead of $5\star$.
+
+\textbf{Do structured features add beyond text?} Structured features alone fail ($\text{Macro-F1}=0.2045$, $\text{MAE}=1.4922$). However, adding metadata (\texttt{review\_word\_len}, \texttt{log\_pos\_feedback}, \texttt{Age}, product hierarchy) to TF-IDF improves over text-only across every metric ($+0.0153$ Macro-F1, $+0.0206$ Acc, $-0.0318\star$ MAE).
+
+\textbf{3-class business framing \& error examples:} Merging $1$--$2\star$ (Neg.), $3\star$ (Neu.), and $4$--$5\star$ (Pos.) boosts Accuracy to $0.8148$ ($0.8354$ unweighted) and Macro-F1 to $0.6525$ (Neg.\ recall $0.6141$), making automated support routing far more actionable. Three misclassified reviews explain remaining errors: (1)~True $4\star$/Pred $5\star$ (Dresses): \textit{``...love this dress! The large is perfect for me...''}---purely positive wording with an arbitrary $4\star$ score; (2)~True $3\star$/Pred $4\star$ (Dresses): \textit{``Channeling laura ingalls wilder. This is a beautiful dress. all that's missing is a bonnet!''}---humorous irony praising aesthetics while faulting style; (3)~True $2\star$/Pred $4\star$ (Tops): \textit{``Too sheer... great style and beautiful light fabric, but you can see right thru it.''}---positive modifiers override a critical flaw in bag-of-words TF-IDF.
+
+\section{Conclusion}
+Class-weighted Multinomial Logistic Regression ($0.4850$ test Macro-F1) and LightGBM ($0.4942$) substantially outperformed unweighted baselines on minority ratings when \texttt{Recommended IND} was strictly excluded. TF-IDF text provides the core signal while structured metadata adds $+0.0153$ Macro-F1, and 3-class re-framing ($0.6525$ Macro-F1) eliminates noisy $4\star$-vs.-$5\star$ ambiguity for business triage. Future work could test ordinal regression losses or fine-tuned transformers to capture irony and negation.
+
+\section*{AI Use Disclosure}
+I used Antigravity (AI coding agent) for writing scikit-learn \texttt{ColumnTransformer} and LightGBM code, debugging sparse solver settings, and drafting this report. The following parts were generated or substantially assisted by AI: all code/markdown cells in \texttt{B3\_notebook.ipynb} and Sections 1--7 of this report. I verified this content by executing the notebook top-to-bottom, checking all metrics, confusion matrices, and misclassified examples against outputs and scikit-learn documentation [2]. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
+
+\begin{thebibliography}{9}
+\bibitem{kaggle} N.~Agarwal, ``Women's E-Commerce Clothing Reviews,'' Kaggle, 2018. \url{https://www.kaggle.com/datasets/nicapotato/womens-ecommerce-clothing-reviews}
+\bibitem{sklearn} F.~Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{JMLR}, vol.~12, pp.~2825--2830, 2011.
+\end{thebibliography}
+
+\end{document}
