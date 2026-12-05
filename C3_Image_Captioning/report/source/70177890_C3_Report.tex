@@ -1,0 +1,121 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=1.55cm,bottom=1.6cm,left=1.4cm,right=1.4cm,columnsep=0.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\graphicspath{{../../figures/}{figures/}{./}}
+
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+    {\Large\textbf{Task C3: Image Captioning with a CNN Encoder and an LSTM Decoder}}\par\vspace{4pt}
+    {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{[YOUR\_SECTION]}}\par\vspace{2pt}
+    {\footnotesize Repository: \texttt{https://github.com/[YOUR\_GITHUB\_USERNAME]/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{4pt}
+}]
+
+% NOTE: Local laptop has 4 GB RAM / 2 CPU cores / no NVIDIA GPU.
+% Run C3_notebook.ipynb on Google Colab (T4 GPU) first, then replace all [PENDING COLAB RUN] values
+% with the real observed outputs and compile with pdflatex / tectonic.
+
+\section{Introduction}
+Image captioning generates natural-language descriptions directly from raw pixel inputs, connecting visual recognition with sequential language modelling. In this task, we compare a frozen ResNet-50 Merge CNN--LSTM captioner against a Show, Attend and Tell spatial-attention LSTM (and zero-shot BLIP) on Flickr8k under greedy and beam-search decoding. \textcolor{red}{[PENDING COLAB RUN: insert one-sentence main BLEU-4 finding from executed notebook.]}
+
+\section{Problem Statement}
+Given an RGB image $I$, learn a conditional sequence model $f : I \mapsto \mathbf{y} = (y_1, \dots, y_T)$ predicting caption words bounded by \texttt{<start>} and \texttt{<end>}. Evaluation uses Corpus BLEU-1 through BLEU-4 against five references per test image and distinct-word vocabulary diversity, enforcing strict image-level data splitting.
+
+\section{Dataset Used}
+We use **Flickr8k** (\texttt{adityajn105/flickr8k} on Kaggle, $8,091$ images $\times$ $5$ captions $= 40,455$ captions) [1]. Captions are lowercased, stripped of punctuation, and wrapped with \texttt{<start>}/\texttt{<end>}; the vocabulary is built strictly from the $6,000$ training images with minimum frequency threshold $5$.
+
+\section{Dataset Statistics}
+\begin{table}[h!]
+\centering
+\caption{Flickr8k dataset statistics (populate exact counts after Colab run).}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Images / Captions & 8,091 / 40,455 (5 per image) \\
+Train / Val / Test (by image) & 6,000 / 1,000 / 1,091 \\
+Caption length (mean / med / 95th) & \textcolor{red}{[PENDING COLAB RUN]} \\
+Train vocab (raw / min\_freq=5) & \textcolor{red}{[PENDING COLAB RUN]} \\
+Test token OOV rate & \textcolor{red}{[PENDING COLAB RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Learning Setting}
+Frozen ImageNet-pretrained ResNet-50 (\texttt{IMAGENET1K\_V2}) extracts cached $2048$-d global features for Model~1 (Merge LSTM) and $7\times 7\times 2048$ spatial grids for Model~2 (Bahdanau Spatial Attention LSTM). Both decoders are compared across Greedy ($k=1$) and Beam Search ($k=3, 5$) decoding, plus optional zero-shot BLIP [2].
+
+\subsection{Data Split Approach}
+Images are split $6,000 / 1,000 / 1,091$ by unique image ID (\texttt{random\_state=42}) so all five captions of any image stay in the same split. Vocabulary and IDF/token counts are fitted on the $6,000$ training images only.
+
+\subsection{Parameter Settings}
+\begin{table}[h!]
+\centering
+\caption{Architecture and training settings.}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Architecture / Hyperparameters} & \textbf{Hardware \& Time} \\
+\midrule
+Model 1 (Merge) & Embed=256, LSTM=256, Adam lr=1e-3, bs=64 & \textcolor{red}{[PENDING T4 RUN]} \\
+Model 2 (Attn.) & Att=256, LSTMCell=256, $\lambda_{\text{attn}}=0.5$, bs=64 & \textcolor{red}{[PENDING T4 RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[h!]
+\centering
+\caption{Test Corpus BLEU-1..4 and distinct words ($n=1,091$ test images).}
+\scriptsize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Model} & \textbf{Dec.} & \textbf{B-1} & \textbf{B-2} & \textbf{B-3} & \textbf{B-4} & \textbf{Dist.} \\
+\midrule
+Merge LSTM & Greedy & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Merge LSTM & Beam-3 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Merge LSTM & Beam-5 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Attn.\ LSTM & Greedy & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Attn.\ LSTM & Beam-3 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Attn.\ LSTM & Beam-5 & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\textcolor{red}{[PENDING COLAB RUN: Insert figures \texttt{c3\_eda\_caption\_lengths.png}, \texttt{c3\_loss\_curves.png}, and \texttt{c3\_examples\_grid.png} and answer beam search vs.\ distinct words, safe repetitive captions, and counting/colour/action/gender errors from real notebook outputs.]}
+
+\section{Conclusion}
+\textcolor{red}{[PENDING COLAB RUN: Summarise key observed findings in 2--3 sentences.]}
+
+\section*{AI Use Disclosure}
+I used Antigravity (AI coding agent) for writing the PyTorch ResNet-50 caching, Merge/Attention LSTM decoders, beam-search decoding, and evaluation cells in \texttt{C3\_notebook.ipynb}, and structuring this \LaTeX\ report template. I will verify all outputs by running the notebook on Google Colab T4 GPU and populating the final report strictly from real executed outputs.
+
+\begin{thebibliography}{9}
+\bibitem{flickr8k} M.~Hodosh, P.~Young, and J.~Hockenmaier, ``Framing Image Description as a Ranking Task,'' \textit{JAIR}, vol.~47, pp.~853--899, 2013.
+\bibitem{xu2015} K.~Xu \textit{et al.}, ``Show, Attend and Tell: Neural Image Caption Generation with Visual Attention,'' \textit{ICML}, 2015.
+\end{thebibliography}
+
+\end{document}

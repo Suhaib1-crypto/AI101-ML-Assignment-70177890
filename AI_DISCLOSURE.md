@@ -19,4 +19,7 @@ I used **Antigravity (AI coding agent)** for generating scikit-learn pipeline an
 ### Task B3 — Predicting Star Ratings of E-Commerce Clothing Reviews
 I used **Antigravity (AI coding agent)** for writing `ColumnTransformer` and LightGBM pipeline code, debugging sparse solver settings, and drafting the report text. The following parts were generated or substantially assisted by AI: all code and markdown cells in `B3_Clothing_Reviews/B3_notebook.ipynb` and Sections 1–7 of `B3_Clothing_Reviews/report/source/70177890_B3_Report.tex`. I verified this content by executing the notebook top-to-bottom on Python 3.11, verifying strict exclusion of `Recommended IND`, and checking all validation, test, ablation, 3-class, and error-analysis outputs against the compiled PDF. All experiments, results, and analysis in this report were produced and checked by me, and I take full responsibility for this work.
 
+### Task C3 — Image Captioning with a CNN Encoder and an LSTM Decoder
+I used **Antigravity (AI coding agent)** for writing the Colab-ready PyTorch ResNet-50 caching, Merge LSTM, Spatial Attention LSTM, beam-search decoding, and evaluation cells in `C3_Image_Captioning/C3_notebook.ipynb` and the report template `C3_Image_Captioning/report/source/70177890_C3_Report.tex`. Because the local laptop lacks a GPU and has 4 GB RAM, `C3_notebook.ipynb` is prepared for one-click T4 GPU execution on Google Colab/Kaggle; no results were fabricated, and final report metrics will be populated after GPU execution.
+
 *(Remaining tasks updated below as completed.)*

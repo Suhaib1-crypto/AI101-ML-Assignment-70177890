@@ -19,7 +19,7 @@
 |---|---|---|---|---|---|
 | Pool A | **A1** | Breast Cancer Diagnosis | [A1_notebook.ipynb](A1_Breast_Cancer/A1_notebook.ipynb) | [70177890_A1_Report.pdf](A1_Breast_Cancer/report/70177890_A1_Report.pdf) | Complete (Local) |
 | Pool B | **B3** | Clothing Review Star Ratings | [B3_notebook.ipynb](B3_Clothing_Reviews/B3_notebook.ipynb) | [70177890_B3_Report.pdf](B3_Clothing_Reviews/report/70177890_B3_Report.pdf) | Complete (Local) |
-| Pool C | **C3** | Image Captioning (Flickr8k) | [C3_notebook.ipynb](C3_Image_Captioning/C3_notebook.ipynb) | [70177890_C3_Report.pdf](C3_Image_Captioning/report/70177890_C3_Report.pdf) | Pending |
+| Pool C | **C3** | Image Captioning (Flickr8k) | [C3_notebook.ipynb](C3_Image_Captioning/C3_notebook.ipynb) | [70177890_C3_Report.pdf](C3_Image_Captioning/report/70177890_C3_Report.pdf) | Colab-Ready (Needs T4 GPU Run) |
 
 ### Bonus Tasks (All Remaining 6 Tasks)
 | Pool | Task ID | Task Title | Notebook | Report PDF | Status |
