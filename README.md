@@ -28,7 +28,7 @@
 | Pool A | **A3** | Dry Bean Variety Recognition | [A3_notebook.ipynb](A3_Dry_Bean/A3_notebook.ipynb) | [70177890_A3_Report.pdf](A3_Dry_Bean/report/70177890_A3_Report.pdf) | Complete (Local) |
 | Pool B | **B1** | Fraudulent Job Postings | [B1_notebook.ipynb](B1_Fake_Job_Postings/B1_notebook.ipynb) | [70177890_B1_Report.pdf](B1_Fake_Job_Postings/report/70177890_B1_Report.pdf) | Complete (Local) |
 | Pool B | **B2** | Wine Critic-Score Prediction | [B2_notebook.ipynb](B2_Wine_Reviews/B2_notebook.ipynb) | [70177890_B2_Report.pdf](B2_Wine_Reviews/report/70177890_B2_Report.pdf) | Complete (Local) |
-| Pool C | **C1** | English-to-Urdu Machine Translation | [C1_notebook.ipynb](C1_EN_UR_Translation/C1_notebook.ipynb) | [70177890_C1_Report.pdf](C1_EN_UR_Translation/report/70177890_C1_Report.pdf) | Pending |
+| Pool C | **C1** | English-to-Urdu Machine Translation | [C1_notebook.ipynb](C1_EN_UR_Translation/C1_notebook.ipynb) | [70177890_C1_Report.tex](C1_EN_UR_Translation/report/source/70177890_C1_Report.tex) | Colab-Ready (Needs T4 GPU Run) |
 | Pool C | **C2** | Abstractive News Summarisation (XSum) | [C2_notebook.ipynb](C2_News_Summarisation/C2_notebook.ipynb) | [70177890_C2_Report.pdf](C2_News_Summarisation/report/70177890_C2_Report.pdf) | Pending |
 
 ## How to Run Locally (Python 3.11)

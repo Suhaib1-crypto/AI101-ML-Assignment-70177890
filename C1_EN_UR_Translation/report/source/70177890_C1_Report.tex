@@ -1,0 +1,123 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage[a4paper,top=1.55cm,bottom=1.6cm,left=1.4cm,right=1.4cm,columnsep=0.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{caption}
+
+\graphicspath{{../../figures/}{figures/}{./}}
+
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{7pt plus 2pt minus 1pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 1pt minus 1pt}{2pt plus 1pt}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+    {\footnotesize\textsc{The University of Lahore $\bullet$ Department of Intelligent Systems $\bullet$ AI-101 Introduction to Artificial Intelligence}}\par\vspace{3pt}
+    {\Large\textbf{Task C1: English-to-Urdu Neural Machine Translation}}\par\vspace{4pt}
+    {\small\textbf{SUHAIB ASHIQ} \quad|\quad Roll No.\ \textbf{70177890} \quad|\quad Section \textbf{[YOUR\_SECTION]}}\par\vspace{2pt}
+    {\footnotesize Repository: \texttt{https://github.com/[YOUR\_GITHUB\_USERNAME]/AI101-ML-Assignment-70177890} \quad|\quad Instructor: Dr.\ Muhammad Awais, AI Architect}
+\end{center}
+\vspace{-4pt}
+\noindent\rule{\textwidth}{0.6pt}
+\vspace{4pt}
+}]
+
+% NOTE: Local laptop has 4 GB RAM / 2 CPU cores / no NVIDIA GPU.
+% Run C1_notebook.ipynb on Google Colab (T4 GPU) first, then replace all [PENDING COLAB RUN] values
+% with the real observed outputs and compile with pdflatex / tectonic.
+
+\section{Introduction}
+Neural machine translation between English (SVO word order) and Urdu (SOV word order, Perso-Arabic script, rich morphology) requires handling non-monotonic reordering and variable compound spacing. We build and clean a $75,000$-pair OPUS-100 training subset, train a SentencePiece BPE ($8,000$-token) Bidirectional GRU encoder--decoder with Bahdanau attention, and compare Greedy vs.\ Beam Search ($k=4$) against pretrained \texttt{Helsinki-NLP/opus-mt-en-ur}. \textcolor{red}{[PENDING COLAB RUN: insert main sacreBLEU and chrF finding from executed notebook.]}
+
+\section{Problem Statement}
+Given an English sentence $\mathbf{x}=(x_1,\dots,x_S)$, predict its Urdu translation $\mathbf{y}=(y_1,\dots,y_T)$ on the official $2,000$-pair OPUS-100 test split. Models are evaluated using \texttt{sacreBLEU} and \texttt{chrF} while auditing train--test overlap, length robustness, and Bahdanau attention alignments.
+
+\section{Dataset Used}
+We use \textbf{OPUS-100} (\texttt{Helsinki-NLP/opus-100}, \texttt{en-ur} configuration) [1]. Five deterministic filters are applied to the raw $\sim 750$k training split: removing empty pairs, exact duplicates, non-Urdu-script targets (\texttt{[\textbackslash u0600-\textbackslash u06FF]}), lengths $>30$ whitespace tokens, and length ratios $>3.0$, followed by removing any train source sentences found in validation/test before sampling $75,000$ training pairs (\texttt{seed=42}).
+
+\section{Dataset Statistics}
+\begin{table}[h!]
+\centering
+\caption{OPUS-100 cleaning and token statistics (populate after Colab run).}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Property} & \textbf{Observed Value} \\
+\midrule
+Raw train / cleaned pool / sampled & \textcolor{red}{[--]} / \textcolor{red}{[--]} / 75,000 \\
+Official Validation / Test pairs & 2,000 / 2,000 \\
+Train--Test EN overlap removed & \textcolor{red}{[PENDING COLAB RUN]} \\
+Word-level Test OOV (EN / UR) & \textcolor{red}{[-- \%]} / \textcolor{red}{[-- \%]} \\
+SentencePiece BPE ($8\text{k}$) Test \texttt{<unk>} & \textcolor{red}{[-- \%]} / \textcolor{red}{[-- \%]} \\
+EN / UR length (mean / median) & \textcolor{red}{[PENDING COLAB RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Learning Setting}
+We train separate SentencePiece BPE models ($8,000$ vocabulary each, \texttt{model\_type=bpe}) strictly on the $75,000$ training pairs to eliminate rare-word OOV explosion in morphologically rich Urdu. Model~1 pairs a $1$-layer BiGRU encoder ($h=256$ per direction) with a Bahdanau additive attention GRU decoder ($h=256$, $e=256$, dropout $0.25$). Model~2 evaluates pretrained MarianMT (\texttt{Helsinki-NLP/opus-mt-en-ur}) [2].
+
+\subsection{Data Split Approach}
+Official \texttt{validation} ($2,000$) and \texttt{test} ($2,000$) splits are preserved for comparable evaluation; subword BPE vocabularies are learned strictly from the decontaminated $75,000$-pair training sample (\texttt{random\_state=42}).
+
+\subsection{Parameter Settings}
+\begin{table}[h!]
+\centering
+\caption{Model hyperparameters and compute hardware.}
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Model} & \textbf{Settings} & \textbf{Hardware \& Time} \\
+\midrule
+BiGRU + Attn. & BiGRU=256, Attn=256, AdamW lr=1e-3, TF=0.7$\to$0.4 & \textcolor{red}{[PENDING T4 RUN]} \\
+MarianMT & Pretrained \texttt{opus-mt-en-ur}, beam $k=4$ & \textcolor{red}{[PENDING T4 RUN]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+\subsection{Results}
+\begin{table}[h!]
+\centering
+\caption{Test evaluation on OPUS-100 \texttt{en-ur} ($n=2,000$ pairs).}
+\scriptsize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Model \& Decoding} & \textbf{sacreBLEU} & \textbf{chrF} & \textbf{Avg Words} \\
+\midrule
+Model 1 (BiGRU+Attn, Greedy $k=1$) & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Model 1 (BiGRU+Attn, Beam $k=4$) & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+Model 2 (MarianMT, Beam $k=4$) & \textcolor{red}{[--]} & \textcolor{red}{[--]} & \textcolor{red}{[--]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis}
+\begin{itemize}
+    \item \textbf{Contamination \& Subword Gain:} \textcolor{red}{[PENDING COLAB RUN: report exact train-test overlap count and BPE vs.\ word OOV reduction.]}
+    \item \textbf{Length Bucket \& SVO$\to$SOV Reordering:} \textcolor{red}{[PENDING COLAB RUN: attach \texttt{c1\_loss\_and\_length\_bleu.png} and \texttt{c1\_attention\_heatmaps.png} after Colab execution.]}
+    \item \textbf{Beam vs.\ Greedy \& Error Modes:} \textcolor{red}{[PENDING COLAB RUN: summarize Beam-4 vs.\ Greedy BLEU/chrF change, length effect, and 10-example audit.]}
+\end{itemize}
+
+\section{Conclusion}
+\textcolor{red}{[PENDING COLAB RUN: replace placeholders after executing \texttt{C1\_notebook.ipynb} on T4 GPU, add generated figures, and compile to PDF with \texttt{tectonic} / \texttt{pdflatex}.]}
+
+\section*{AI Use Disclosure}
+I used \textbf{Antigravity (AI coding agent)} for code generation, OPUS-100 cleaning pipeline setup, Bahdanau attention implementation, and drafting this report template. Because local hardware lacks a GPU, notebook execution, real translation metrics, and final verification on Google Colab (T4 GPU) remain pending before compiling the final report PDF. I am solely responsible for reviewing and verifying all outputs.
+
+\begin{thebibliography}{9}\scriptsize
+\bibitem{opus100} B.\ Zhang et al., ``Improving Massively Multilingual Neural Machine Translation and Zero-Shot Translation,'' \emph{ACL}, 2020. Dataset: \texttt{Helsinki-NLP/opus-100}.
+\bibitem{marian} J.\ Tiedemann and S.\ Thottingal, ``OPUS-MT --- Building open translation services for the World,'' \emph{EAMT}, 2020.
+\end{thebibliography}
+
+\end{document}
